@@ -75,6 +75,9 @@ los gráficos la toman sin cambios.
 - Tasa de aceptación: teórica `1 / M` y experimental `n / intentos`. Uniforme, Exponencial,
   Erlang, Gamma, Poisson, Johnson SU y Normal usan muestreo directo y figuran como
   «no aplica».
+- Propuestas realizadas: extracciones necesarias para reunir las 10 000 muestras
+  aceptadas. En aceptación-rechazo es el número de intentos (20 214 en Beta y 20 326 en
+  Triangular) y en muestreo directo coincide con el tamaño de la muestra.
 
 ## Resultados de referencia
 
@@ -82,17 +85,17 @@ Ejecución con la semilla fijada. Las medidas teóricas y experimentales se comp
 `resultados.csv`; la tolerancia de aceptación para Beta y Triangular es el 50 % teórico
 con `M = 2`.
 
-| Distribución | Media teórica | Media experimental | Aceptación experimental |
-| --- | ---: | ---: | ---: |
-| Uniforme(0, 1) | 0.500000 | 0.495945 | no aplica |
-| Beta(2, 3) | 0.400000 | 0.398092 | 49.47 % |
-| Triangular(0, 0.5, 1) | 0.500000 | 0.496308 | 49.20 % |
-| Exponencial(escala 2) | 2.000000 | 1.989425 | no aplica |
-| Erlang(forma 3, escala 2) | 6.000000 | 5.972169 | no aplica |
-| Gamma(forma 2.5, escala 2) | 5.000000 | 4.989418 | no aplica |
-| Poisson(media 4) | 4.000000 | 4.012900 | no aplica |
-| Johnson SU(a 1, b 2) | -0.590478 | -0.584787 | no aplica |
-| Normal(0, 1) | 0.000000 | -0.006633 | no aplica |
+| Distribución | Media teórica | Media experimental | Propuestas | Aceptación experimental |
+| --- | ---: | ---: | ---: | ---: |
+| Uniforme(0, 1) | 0.500000 | 0.495945 | 10 000 | no aplica |
+| Beta(2, 3) | 0.400000 | 0.398092 | 20 214 | 49.47 % |
+| Triangular(0, 0.5, 1) | 0.500000 | 0.496308 | 20 326 | 49.20 % |
+| Exponencial(escala 2) | 2.000000 | 1.989425 | 10 000 | no aplica |
+| Erlang(forma 3, escala 2) | 6.000000 | 5.972169 | 10 000 | no aplica |
+| Gamma(forma 2.5, escala 2) | 5.000000 | 4.989418 | 10 000 | no aplica |
+| Poisson(media 4) | 4.000000 | 4.012900 | 10 000 | no aplica |
+| Johnson SU(a 1, b 2) | -0.590478 | -0.584787 | 10 000 | no aplica |
+| Normal(0, 1) | 0.000000 | -0.006633 | 10 000 | no aplica |
 
 ## Pruebas
 

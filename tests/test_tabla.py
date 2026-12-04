@@ -20,6 +20,7 @@ COLUMNAS = [
     "Varianza experimental",
     "Desviación estándar teórica",
     "Desviación estándar experimental",
+    "Propuestas realizadas",
     "Tasa de aceptación teórica",
     "Tasa de aceptación experimental",
 ]
@@ -68,6 +69,18 @@ class TestComparar(unittest.TestCase):
         tabla = comparar(resultados)
         self.assertEqual(tabla[TASAS].values.tolist(), [["no aplica", "no aplica"]] * 2)
 
+    def test_informa_las_propuestas_para_alcanzar_las_aceptadas(self):
+        resultados = _simular_catalogos()
+        tabla = comparar(resultados).set_index("Distribución")
+        for nombre, registro in resultados.items():
+            with self.subTest(nombre=nombre):
+                propuestas = tabla.loc[nombre, "Propuestas realizadas"]
+                if registro["intentos"] is None:
+                    self.assertEqual(propuestas, 10_000)
+                else:
+                    self.assertEqual(propuestas, registro["intentos"])
+                    self.assertGreater(propuestas, 10_000)
+
     def test_integra_las_estrategias_reales_de_esperas(self):
         rng = np.random.default_rng(12345)
         resultados = {}
@@ -86,7 +99,7 @@ class TestComparar(unittest.TestCase):
                     modelo.mean(), np.mean(muestras),
                     modelo.var(), np.var(muestras, ddof=0),
                     modelo.std(), np.std(muestras, ddof=0),
-                    "no aplica", "no aplica",
+                    10_000, "no aplica", "no aplica",
                 ])
 
     def test_rechaza_muestras_invalidas(self):
@@ -145,7 +158,8 @@ class TestComparar(unittest.TestCase):
         self.assertEqual(csv["Distribución"].tolist(), ["Zeta", "Álfa"])
         self.assertEqual(len(csv), 2)
         pd.testing.assert_frame_equal(
-            csv[COLUMNAS[:7]], tabla[COLUMNAS[:7]], check_exact=False, rtol=1e-15, atol=0.0
+            csv.loc[:, COLUMNAS[:7]], tabla.loc[:, COLUMNAS[:7]],
+            check_exact=False, rtol=1e-15, atol=0.0,
         )
         self.assertEqual(csv.loc[0, TASAS].astype(float).tolist(), [0.25, 0.3])
         self.assertEqual(csv.loc[1, TASAS].tolist(), ["no aplica", "no aplica"])
@@ -171,7 +185,9 @@ def _simular_catalogos():
             if nombre in resultados:
                 raise ValueError(f"Nombre de distribución repetido: {nombre}")
             muestras, intentos = muestrear(rng, 10_000)
-            registro = dict(modelo=modelo, muestras=muestras, intentos=intentos)
+            registro: dict = {
+                "modelo": modelo, "muestras": muestras, "intentos": intentos,
+            }
             if nombre in _ENVOLVENTES:
                 registro["M"] = _ENVOLVENTES[nombre]
             resultados[nombre] = registro
@@ -193,15 +209,15 @@ class TestIntegracionCompleta(unittest.TestCase):
             tabla = comparar(resultados, ruta_csv=ruta)
             csv = pd.read_csv(ruta, encoding="utf-8")
 
-        self.assertEqual(tabla.shape, (9, 9))
-        self.assertEqual(csv.shape, (9, 9))
+        self.assertEqual(tabla.shape, (9, 10))
+        self.assertEqual(csv.shape, (9, 10))
         self.assertEqual(list(tabla.columns), COLUMNAS)
         self.assertEqual(list(csv.columns), COLUMNAS)
         self.assertEqual(tabla["Distribución"].tolist(), list(resultados))
         medidas = COLUMNAS[1:7]
         self.assertTrue(np.isfinite(tabla[medidas].to_numpy()).all())
         pd.testing.assert_frame_equal(
-            csv[COLUMNAS[:7]], tabla[COLUMNAS[:7]], check_exact=False,
+            csv.loc[:, COLUMNAS[:7]], tabla.loc[:, COLUMNAS[:7]], check_exact=False,
             rtol=1e-15, atol=1e-15,
         )
 
@@ -227,6 +243,7 @@ class TestIntegracionCompleta(unittest.TestCase):
                     # Dos puntos porcentuales cubren unos 5,7 errores estándar.
                     self.assertAlmostEqual(tasa_experimental, 0.5, delta=0.02)
                     self.assertEqual(fila[TASAS].tolist(), [0.5, tasa_experimental])
+                    self.assertEqual(fila["Propuestas realizadas"], intentos)
                     np.testing.assert_allclose(
                         tasas_csv.astype(float), fila[TASAS].astype(float),
                         rtol=1e-15, atol=1e-15,
@@ -234,6 +251,7 @@ class TestIntegracionCompleta(unittest.TestCase):
                 else:
                     self.assertIsNone(intentos)
                     self.assertEqual(fila[TASAS].tolist(), ["no aplica", "no aplica"])
+                    self.assertEqual(fila["Propuestas realizadas"], 10_000)
                     self.assertEqual(tasas_csv.tolist(), ["no aplica", "no aplica"])
 
         pd.testing.assert_frame_equal(tabla, comparar(_simular_catalogos()), check_exact=True)
