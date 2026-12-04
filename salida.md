@@ -40,31 +40,55 @@ fila por distribución. Empieza con `Distribución`, seguida de los pares teóri
 experimental de media, varianza, desviación estándar y tasa de aceptación, en ese
 orden.
 
-## Ejemplo con el catálogo de esperas
+## Ejemplo con las nueve estrategias
+
+Los catálogos de `acotadas`, `esperas` y `otras` exponen las nueve estrategias
+disponibles. El ejemplo y la prueba recorren los catálogos en ese orden y
+respetan su orden interno. El orden definitivo de T5 queda pendiente.
 
 ```python
 import numpy as np
 
-from esperas import DISTRIBUCIONES
+import acotadas
+import esperas
+import otras
 from salida import comparar
 
+envolventes = {
+    "Beta(2, 3)": acotadas.M_BETA,
+    "Triangular(0, 0.5, 1)": acotadas.M_TRIANGULAR,
+}
 rng = np.random.default_rng(12345)
 resultados = {}
-for nombre, (modelo, muestrear) in DISTRIBUCIONES.items():
-    muestras, intentos = muestrear(rng, 10_000)
-    resultados[nombre] = dict(modelo=modelo, muestras=muestras, intentos=intentos)
+for modulo in (acotadas, esperas, otras):
+    for nombre, (modelo, muestrear) in modulo.DISTRIBUCIONES.items():
+        muestras, intentos = muestrear(rng, 10_000)
+        registro = dict(modelo=modelo, muestras=muestras, intentos=intentos)
+        if nombre in envolventes:
+            registro["M"] = envolventes[nombre]
+        resultados[nombre] = registro
 
 tabla = comparar(resultados)
 ```
 
-T1 y T3 aportarán las seis estrategias restantes. La validación final comprobará
-el CSV con las nueve distribuciones reales, las seis medidas por fila, ambas
-tasas para aceptación-rechazo y `no aplica` para muestreo directo. La ejecución
-se enlazará en el Issue #4 antes de cerrarlo. Queda pendiente la integración con
-T5 en `main.py` para que la tabla y las gráficas usen las mismas muestras.
+`M_BETA` y `M_TRIANGULAR` valen `2.0` en `acotadas.py`, así que las dos tasas
+teóricas son `0.5`. Para las siete estrategias directas se conserva
+`intentos=None` y se omite `M`.
+
+Queda pendiente que T5 genere las muestras en `main.py` y comparta los mismos
+arreglos entre la tabla y las gráficas. La evidencia de T4 se enlazará en el
+Issue #4 antes del cierre.
 
 ## Pruebas
 
+La prueba de integración exporta y relee un CSV temporal de nueve filas y nueve
+columnas. Verifica los momentos de SciPy y NumPy, las tasas, la conservación de
+las muestras y la igualdad exacta de las tablas tras dos simulaciones con la
+misma semilla y orden. Para Beta y Triangular se permite una diferencia de hasta
+dos puntos porcentuales respecto al 50 %. Con 10 000 aceptaciones, este margen
+equivale a unos 5,7 errores estándar bajo el modelo de intentos binomial negativo.
+
 ```bash
+python -m unittest test_salida.TestIntegracionCompleta -v
 python -m unittest discover -v
 ```
