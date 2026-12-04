@@ -1,6 +1,8 @@
 # Otras distribuciones: Poisson, Johnson SU y Normal
 
-Tres estrategias con la misma interfaz que `esperas.py`: `otras.DISTRIBUCIONES`
+> Código: [`simulacion/otras.py`](../simulacion/otras.py).
+
+Tres estrategias con la misma interfaz que `simulacion/esperas.py`: `otras.DISTRIBUCIONES`
 asocia cada nombre con `(modelo, muestrear)`, y `muestrear(rng, n)` devuelve
 `(muestras, intentos)` usando el generador del llamador.
 

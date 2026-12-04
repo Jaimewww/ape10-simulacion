@@ -2,62 +2,112 @@
 
 APE 010 · Simulación (Unidad 2): análisis y generación computacional de distribuciones de probabilidad.
 
-Ya están disponibles los módulos de muestreo de las nueve distribuciones. La ejecución
-integrada genera 10 000 muestras por distribución con semilla fija, compara las medidas
-experimentales (media, varianza y desviación estándar) con las teóricas y produce nueve
-gráficos. Para aceptación-rechazo, compara también la tasa experimental con la teórica.
+El programa genera 10 000 muestras de nueve distribuciones con semilla fija, compara las
+medidas experimentales (media, varianza y desviación estándar) con las teóricas y produce
+un gráfico por distribución con su densidad o masa teórica y las dos medias. Las
+distribuciones por aceptación-rechazo registran además su tasa de aceptación.
+
+## Inicio rápido
+
+```bash
+python -m pip install -r requirements.txt
+python main.py                      # genera resultados.csv y graficos/*.png
+python -m unittest discover -v      # ejecuta las pruebas
+```
+
+## Estructura
+
+```text
+main.py                     punto de entrada: python main.py
+requirements.txt            dependencias verificadas
+simulacion/
+  __init__.py               semilla y tamaño de muestra
+  distribuciones.py         catálogo único de las nueve distribuciones
+  acotadas.py               Uniforme, Beta y Triangular
+  esperas.py                Exponencial, Erlang y Gamma
+  otras.py                  Poisson, Johnson SU y Normal
+  tabla.py                  comparar(): tabla comparativa y CSV
+  graficos.py               graficar(): histograma o masa, densidad y medias
+  ejecucion.py              ejecutar(): muestras, tabla y gráficos
+tests/                      una prueba por módulo y la ejecución integrada
+docs/                       explicación de cada módulo y de la tabla
+```
+
+`ejecutar()` calcula las muestras una sola vez y las reutiliza en la tabla y en los
+gráficos, así que ambas salidas describen exactamente los mismos datos. Los archivos
+`resultados.csv` y `graficos/` son salidas generadas y no se versionan.
 
 ## Distribuciones
 
 | Distribución | Parámetros | Módulo |
 | --- | --- | --- |
-| Uniforme | [0, 1) | `acotadas.py` |
-| Beta | α = 2, β = 3 | `acotadas.py` |
-| Triangular | mín 0, moda 0.5, máx 1 | `acotadas.py` |
-| Exponencial | escala 2 | `esperas.py` |
-| Erlang | forma 3, escala 2 | `esperas.py` |
-| Gamma | forma 2.5, escala 2 | `esperas.py` |
-| Poisson | media 4 | `otras.py` |
-| Johnson SU | a = 1, b = 2, localización 0, escala 1 | `otras.py` |
-| Normal | media 0, desviación 1 | `otras.py` |
+| Uniforme | intervalo [0, 1) | `simulacion/acotadas.py` |
+| Beta | α = 2, β = 3 | `simulacion/acotadas.py` |
+| Triangular | mín 0, moda 0.5, máx 1 | `simulacion/acotadas.py` |
+| Exponencial | escala 2 | `simulacion/esperas.py` |
+| Erlang | forma 3, escala 2 | `simulacion/esperas.py` |
+| Gamma | forma 2.5, escala 2 | `simulacion/esperas.py` |
+| Poisson | media 4 | `simulacion/otras.py` |
+| Johnson SU | forma a = 1 y b = 2, localización 0, escala 1 | `simulacion/otras.py` |
+| Normal | media 0, desviación 1 | `simulacion/otras.py` |
+
+Las tres distribuciones de tiempos de espera comparten la escala 2 para aislar el efecto
+de la forma. La documentación de cada módulo está en `docs/`.
 
 ## Contrato de muestreo
 
-Cada módulo expone `DISTRIBUCIONES`, un diccionario `nombre -> (modelo, muestrear)`:
+Cada módulo de distribuciones expone `DISTRIBUCIONES`, un diccionario
+`nombre -> (modelo, muestrear)`:
 
-- `modelo`: modelo teórico congelado de `scipy.stats` (de ahí salen las medidas teóricas).
-- `muestrear(rng, n) -> (muestras, intentos)`: usa el generador `rng` recibido. `intentos`
-  es el número de propuestas si el método es aceptación-rechazo, y `None` si el muestreo es directo.
+- `modelo`: modelo teórico de `scipy.stats`, del que salen las medidas teóricas.
+- `muestrear(rng, n) -> (muestras, intentos)`: usa solo el generador `rng` recibido.
+  `intentos` es el número de propuestas en aceptación-rechazo y `None` en muestreo directo.
 
-La integración usará la semilla `12345`. Para Beta y Triangular, `acotadas.py`
-expone `M_BETA` y `M_TRIANGULAR` para calcular la tasa teórica `1 / M`.
-La tabla comparativa usará `ddof=0` para la varianza y la desviación experimentales.
+Para agregar una distribución basta con registrarla en su módulo: el catálogo, la tabla y
+los gráficos la toman sin cambios.
 
-## Estructura
+## Reproducibilidad
 
-| Archivo | Contenido |
-| --- | --- |
-| `acotadas.py`, `acotadas.md` | Uniforme, Beta y Triangular |
-| `esperas.py`, `esperas.md` | Exponencial, Erlang y Gamma |
-| `otras.py`, `otras.md` | Poisson, Johnson SU y Normal |
-| `salida.py` | Tabla comparativa y exportación CSV |
-| `graficas.py` | Histogramas, masas y comparación de medias |
-| `main.py` | Ejecución completa de las nueve distribuciones |
-| `test_*.py` | Pruebas de los módulos y de la ejecución integrada |
+- Semilla `12345` y 10 000 muestras por distribución (`simulacion/__init__.py`).
+- Un único generador para las nueve distribuciones, en el orden del catálogo.
+- Varianza y desviación estándar experimentales con `ddof = 0`.
+- Tasa de aceptación: teórica `1 / M` y experimental `n / intentos`. Uniforme, Exponencial,
+  Erlang, Gamma, Poisson, Johnson SU y Normal usan muestreo directo y figuran como
+  «no aplica».
 
-La ejecución integrada está disponible con `main.py`.
+## Resultados de referencia
 
-## Cómo ejecutar las pruebas y la simulación
+Ejecución con la semilla fijada. Las medidas teóricas y experimentales se comparan en
+`resultados.csv`; la tolerancia de aceptación para Beta y Triangular es el 50 % teórico
+con `M = 2`.
 
-```bash
-python -m pip install numpy scipy pandas matplotlib
-python -m unittest discover -v
-python main.py
-```
+| Distribución | Media teórica | Media experimental | Aceptación experimental |
+| --- | ---: | ---: | ---: |
+| Uniforme(0, 1) | 0.500000 | 0.495945 | no aplica |
+| Beta(2, 3) | 0.400000 | 0.398092 | 49.47 % |
+| Triangular(0, 0.5, 1) | 0.500000 | 0.496308 | 49.20 % |
+| Exponencial(escala 2) | 2.000000 | 1.989425 | no aplica |
+| Erlang(forma 3, escala 2) | 6.000000 | 5.972169 | no aplica |
+| Gamma(forma 2.5, escala 2) | 5.000000 | 4.989418 | no aplica |
+| Poisson(media 4) | 4.000000 | 4.012900 | no aplica |
+| Johnson SU(a 1, b 2) | -0.590478 | -0.584787 | no aplica |
+| Normal(0, 1) | 0.000000 | -0.006633 | no aplica |
 
-`main.py` genera `resultados.csv` y nueve imágenes PNG dentro de `graficos/`.
+## Pruebas
+
+`python -m unittest discover -v` ejecuta las pruebas de cada módulo y de la ejecución
+integrada. Las de `tests/test_ejecucion.py` verifican que `main.py` produzca nueve filas,
+nueve gráficos y que dos ejecuciones con la misma semilla generen la misma tabla.
 
 ## Trabajo en equipo
 
-Cada parte es un issue (T1 a T5) con su rama `feat/ape10-*` y su pull request, que otra
-persona del equipo revisa antes de unir a `main`.
+El proyecto se dividió en cinco tareas (T1 a T5), cada una con su issue, su rama
+`feat/ape10-*` y su pull request revisado antes de integrarse a `main`:
+
+| Tarea | Contenido |
+| --- | --- |
+| T1 | Distribuciones acotadas: Uniforme, Beta y Triangular |
+| T2 | Tiempos de espera: Exponencial, Erlang y Gamma |
+| T3 | Poisson, Johnson SU y Normal |
+| T4 | Tabla comparativa y exportación CSV |
+| T5 | Gráficos y ejecución integrada |

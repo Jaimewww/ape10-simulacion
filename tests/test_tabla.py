@@ -8,10 +8,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-import acotadas
-import otras
-from esperas import DISTRIBUCIONES
-from salida import comparar
+from simulacion import acotadas, otras
+from simulacion.esperas import DISTRIBUCIONES
+from simulacion.tabla import comparar
 
 COLUMNAS = [
     "Distribución",

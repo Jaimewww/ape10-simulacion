@@ -3,7 +3,7 @@
 import unittest
 
 import numpy as np
-from otras import DISTRIBUCIONES
+from simulacion.otras import DISTRIBUCIONES
 from scipy import stats
 
 NOMBRES = ("Poisson(media 4)", "Johnson SU(a 1, b 2)", "Normal(0, 1)")

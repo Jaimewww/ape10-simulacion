@@ -8,7 +8,7 @@ from unittest.mock import Mock, call, patch
 
 import numpy as np
 
-import acotadas
+from simulacion import acotadas
 
 
 class ComprobacionesMuestreo:

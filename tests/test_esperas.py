@@ -3,7 +3,7 @@
 import unittest
 
 import numpy as np
-from esperas import DISTRIBUCIONES
+from simulacion.esperas import DISTRIBUCIONES
 
 NOMBRES = (
     "Exponencial(escala 2)",
