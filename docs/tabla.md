@@ -36,11 +36,16 @@ En aceptación-rechazo estándar con propuesta normalizada, la tasa teórica es
 proporciones entre 0 y 1. Por ejemplo, `0.5` equivale al 50 %. En muestreo directo
 ambas celdas contienen el literal `no aplica`.
 
+La columna `Propuestas realizadas` informa cuántas extracciones del generador
+fueron necesarias para reunir las muestras aceptadas: en aceptación-rechazo es el
+número de intentos y en muestreo directo coincide con el tamaño de la muestra,
+porque no se descarta ninguna propuesta.
+
 Si se indica `ruta_csv`, Pandas escribe la tabla en UTF-8 con `index=False` y sin
 redondeo explícito. La función siempre devuelve el `DataFrame`. El CSV tiene una
 fila por distribución. Empieza con `Distribución`, seguida de los pares teórico y
-experimental de media, varianza, desviación estándar y tasa de aceptación, en ese
-orden.
+experimental de media, varianza y desviación estándar, el número de propuestas
+realizadas y, por último, el par de tasas de aceptación.
 
 ## Ejemplo con las nueve estrategias
 
@@ -81,14 +86,15 @@ llama a `ejecutar()`. La evidencia de T4 quedó enlazada en el Issue #4.
 
 ## Pruebas
 
-La prueba de integración exporta y relee un CSV temporal de nueve filas y nueve
-columnas. Verifica los momentos de SciPy y NumPy, las tasas, la conservación de
-las muestras y la igualdad exacta de las tablas tras dos simulaciones con la
-misma semilla y orden. Para Beta y Triangular se permite una diferencia de hasta
+La prueba de integración exporta y relee un CSV temporal de nueve filas y diez
+columnas. Verifica los momentos de SciPy y NumPy, las tasas, las propuestas
+realizadas, la conservación de las muestras y la igualdad exacta de las tablas tras
+dos simulaciones con la misma semilla y orden. Para Beta y Triangular se permite una
+diferencia de hasta
 dos puntos porcentuales respecto al 50 %. Con 10 000 aceptaciones, este margen
 equivale a unos 5,7 errores estándar bajo el modelo de intentos binomial negativo.
 
 ```bash
-python -m unittest test_salida.TestIntegracionCompleta -v
+python -m unittest test_tabla.TestIntegracionCompleta -v
 python -m unittest discover -v
 ```

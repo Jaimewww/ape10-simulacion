@@ -13,6 +13,7 @@ _COLUMNAS = [
     "Varianza experimental",
     "Desviación estándar teórica",
     "Desviación estándar experimental",
+    "Propuestas realizadas",
     "Tasa de aceptación teórica",
     "Tasa de aceptación experimental",
 ]
@@ -58,6 +59,11 @@ def comparar(resultados, *, ruta_csv=None) -> pd.DataFrame:
     ``intentos`` y, para aceptación-rechazo, ``M``. El orden de entrada se
     conserva en la tabla. Las tasas numéricas se expresan como proporciones.
 
+    ``Propuestas realizadas`` informa cuántas extracciones del generador fueron
+    necesarias para reunir las muestras aceptadas: en aceptación-rechazo es el
+    número de intentos y en muestreo directo coincide con el tamaño de la
+    muestra, porque no se descarta ninguna propuesta.
+
     Lanza ``KeyError`` si falta un campo obligatorio y ``ValueError`` si las
     muestras o los datos de aceptación son inválidos.
     """
@@ -89,6 +95,7 @@ def comparar(resultados, *, ruta_csv=None) -> pd.DataFrame:
         tasa_teorica, tasa_experimental = _tasas_de_aceptacion(
             nombre, muestras.size, intentos, resultado.get("M")
         )
+        propuestas = muestras.size if intentos is None else intentos
         filas.append((
             nombre,
             modelo.mean(),
@@ -97,6 +104,7 @@ def comparar(resultados, *, ruta_csv=None) -> pd.DataFrame:
             np.var(muestras, ddof=0),
             modelo.std(),
             np.std(muestras, ddof=0),
+            propuestas,
             tasa_teorica,
             tasa_experimental,
         ))

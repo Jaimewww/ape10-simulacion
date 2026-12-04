@@ -9,6 +9,7 @@ _MEDIDAS = (
 )
 _TASA_TEORICA = "Tasa de aceptación teórica"
 _TASA_EXPERIMENTAL = "Tasa de aceptación experimental"
+_PROPUESTAS = "Propuestas realizadas"
 _UMBRAL_TASA = 0.01  # diferencia de aceptación (1 punto porcentual) que se marca en verde
 
 _ESTILOS = {"negrita": "1", "cian": "36", "verde": "32", "amarillo": "33", "tenue": "2"}
@@ -74,6 +75,18 @@ def formatear_tabla(tabla, color=False):
     )
 
     titulo = f"Simulación de distribuciones · {CANTIDAD:,} muestras · semilla {SEMILLA}".replace(",", " ")
+    propuestas = _caja(
+        ["Distribución", "Propuestas"],
+        [
+            [
+                fila["Distribución"],
+                f"{int(fila[_PROPUESTAS]):,}".replace(",", " "),
+            ]
+            for _, fila in tabla.iterrows()
+        ],
+        color,
+        estilo_celda=lambda i: ["negrita", None],
+    )
     return "\n".join([
         _estilo(titulo, "negrita", color),
         "",
@@ -82,4 +95,7 @@ def formatear_tabla(tabla, color=False):
         "",
         _estilo("Tasas de aceptación (aceptación-rechazo)", "cian", color),
         aceptacion,
+        "",
+        _estilo("Propuestas necesarias para reunir las aceptadas", "cian", color),
+        propuestas,
     ])
