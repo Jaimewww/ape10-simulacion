@@ -129,20 +129,112 @@ class TestUniforme(ComprobacionesMuestreo, unittest.TestCase):
 
 class TestBeta(ComprobacionesMuestreo, unittest.TestCase):
     nombre = "Beta(2, 3)"
-    directo = True
+    directo = False
     media = 2 / 5
     varianza = 1 / 25
     densidades = [0.0, 1.6875, 1.5, 0.5625, 0.0]
 
-    def test_parametros_y_muestras_del_generador(self):
+    def _comprobar_primera_propuesta(self, x, u, aceptar):
+        """Respaldo finito en la moda; un tercer intento falla explicitamente."""
         _, muestrear = acotadas.DISTRIBUCIONES[self.nombre]
-        esperadas = np.array([0.1, 0.4, 0.8])
-        rng = Mock(spec=["beta"])
-        rng.beta.return_value = esperadas
-        muestras, intentos = muestrear(rng, len(esperadas))
-        rng.beta.assert_called_once_with(2.0, 3.0, size=len(esperadas))
-        np.testing.assert_array_equal(muestras, esperadas)
-        self.assertIsNone(intentos)
+        rng = Mock(spec=["uniform", "random"])
+        rng.uniform.side_effect = [
+            x, 1 / 3, AssertionError("Propuesta adicional no permitida")
+        ]
+        rng.random.side_effect = [
+            u, 0.0, AssertionError("Uniforme adicional no permitido")
+        ]
+        muestras, intentos = muestrear(rng, 1)
+        esperados = 1 if aceptar else 2
+        self.assertEqual(muestras.shape, (1,))
+        np.testing.assert_array_equal(muestras, [x if aceptar else 1 / 3])
+        self.assertEqual(intentos, esperados)
+        self.assertEqual(
+            rng.uniform.call_args_list, [call(0.0, 1.0)] * esperados
+        )
+        self.assertEqual(rng.random.call_args_list, [call()] * esperados)
+
+    def test_casos_controlados_de_aceptacion(self):
+        # x=1 es sintetico: la propuesta ordinaria opera en [0,1).
+        casos = (
+            (0.0, 0.0, False), (1.0, 0.0, False),
+            (0.125, 0.50, True), (0.125, 0.60, False),
+            (0.25, 0.842, True), (1 / 3, 0.88, True),
+            (0.625, 0.60, False),
+            (0.75, 0.20, True), (0.75, 0.30, False),
+            (0.875, 0.10, False),
+        )
+        for x, u, aceptar in casos:
+            with self.subTest(x=x, u=u, aceptar=aceptar):
+                self._comprobar_primera_propuesta(x, u, aceptar)
+
+    def test_umbrales_estrictos_y_vecinos(self):
+        propuestas = (
+            0.0, np.nextafter(0.0, 1.0), 0.125, 0.25,
+            np.nextafter(1 / 3, 0.0), 1 / 3, np.nextafter(1 / 3, 1.0),
+            0.5, 0.625, 0.75, 0.875, np.nextafter(1.0, 0.0), 1.0,
+        )
+        for x in propuestas:
+            # Probabilidad condicional independiente del modelo y de M_BETA.
+            # Conserva la aritmetica binaria al probar vecinos de un umbral.
+            umbral = 6.0 * x * (1.0 - x) ** 2
+            uniformes = {0.0, umbral}
+            uniformes.add(float(np.nextafter(umbral, -np.inf)))
+            uniformes.add(float(np.nextafter(umbral, np.inf)))
+            for u in sorted(uniformes):
+                if 0.0 <= u < 1.0:
+                    with self.subTest(x=x, u=u, umbral=umbral):
+                        self._comprobar_primera_propuesta(x, u, u < umbral)
+
+    def test_cuenta_todas_las_propuestas_hasta_la_ultima_aceptacion(self):
+        _, muestrear = acotadas.DISTRIBUCIONES[self.nombre]
+        rng = Mock(spec=["uniform", "random"])
+        rng.uniform.side_effect = [0.0, 1.0, 0.25, 0.25, 0.75, 0.75, 1 / 3]
+        rng.random.side_effect = [0.0, 0.0, 0.9, 0.8, 0.3, 0.2, 0.88]
+        muestras, intentos = muestrear(rng, 3)
+        np.testing.assert_array_equal(muestras, [0.25, 0.75, 1 / 3])
+        self.assertEqual(intentos, 7)
+        self.assertEqual(rng.uniform.call_args_list, [call(0.0, 1.0)] * 7)
+        self.assertEqual(rng.random.call_args_list, [call()] * 7)
+
+    def test_envolvente_y_tasa_teorica(self):
+        self.assertEqual(acotadas.M_BETA, 2.0)
+        modelo, _ = acotadas.DISTRIBUCIONES[self.nombre]
+        x = np.append(np.linspace(0.0, 1.0, 1001), 1 / 3)
+        self.assertTrue(np.all(modelo.pdf(x) <= acotadas.M_BETA))
+        self.assertAlmostEqual(float(modelo.pdf(1 / 3)), 16 / 9)
+        self.assertLess(16 / 9, acotadas.M_BETA)
+        self.assertEqual(1 / acotadas.M_BETA, 0.5)
+        self.assertEqual(1 / (16 / 9), 0.5625)
+
+    def test_tasa_experimental_con_semilla_12345(self):
+        _, muestrear = acotadas.DISTRIBUCIONES[self.nombre]
+        muestras, intentos = muestrear(np.random.default_rng(12345), 10_000)
+        self.assertGreaterEqual(len(muestras) / intentos, 0.48)
+        self.assertLessEqual(len(muestras) / intentos, 0.52)
+
+    def test_una_muestra_cuenta_rechazo_y_aceptacion_sin_sobrantes(self):
+        self._comprobar_primera_propuesta(0.0, 0.1, False)
+        self._comprobar_primera_propuesta(0.25, 0.5, True)
+
+    def test_no_delega_en_beta_ni_rvs(self):
+        modelo, muestrear = acotadas.DISTRIBUCIONES[self.nombre]
+        rng = Mock(spec=["uniform", "random", "beta"])
+        rng.uniform.side_effect = [1 / 3, AssertionError("Propuesta sobrante")]
+        rng.random.side_effect = [0.1, AssertionError("Uniforme sobrante")]
+        rng.beta.side_effect = AssertionError("No debe invocar rng.beta()")
+        with patch.object(
+            type(modelo), "rvs", side_effect=AssertionError("No debe invocar rvs()")
+        ), patch.object(
+            acotadas.stats.beta, "rvs",
+            side_effect=AssertionError("No debe invocar stats.beta.rvs()"),
+        ):
+            muestras, intentos = muestrear(rng, 1)
+        np.testing.assert_array_equal(muestras, [1 / 3])
+        self.assertEqual(intentos, 1)
+        rng.beta.assert_not_called()
+        rng.uniform.assert_called_once_with(0.0, 1.0)
+        rng.random.assert_called_once_with()
 
 
 class TestTriangular(ComprobacionesMuestreo, unittest.TestCase):
