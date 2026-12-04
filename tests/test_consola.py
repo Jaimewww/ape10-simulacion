@@ -37,6 +37,16 @@ class TestFormatearTabla(unittest.TestCase):
         self.assertNotIn("Uniforme", bloque)
         self.assertNotIn("no aplica", texto)
 
+    def test_sin_color_no_hay_codigos_ansi_y_con_color_si(self):
+        self.assertNotIn("\033[", formatear_tabla(_tabla()))
+        self.assertIn("\033[", formatear_tabla(_tabla(), color=True))
+
+    def test_las_tablas_tienen_bordes_alineados(self):
+        bloques = formatear_tabla(_tabla()).split("\n\n")
+        for bloque in bloques[1:]:
+            lineas = [l for l in bloque.splitlines() if l[:1] in "┌│├└"]
+            self.assertEqual(len({len(l) for l in lineas}), 1)
+
     def test_no_deja_espacios_al_final_de_las_lineas(self):
         for linea in formatear_tabla(_tabla()).splitlines():
             self.assertEqual(linea, linea.rstrip())
