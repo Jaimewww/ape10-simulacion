@@ -1,6 +1,8 @@
 # Tabla comparativa de distribuciones
 
-`salida.comparar(resultados, *, ruta_csv=None) -> pd.DataFrame` calcula estadísticas
+> Código: [`simulacion/tabla.py`](../simulacion/tabla.py).
+
+`comparar(resultados, *, ruta_csv=None) -> pd.DataFrame` calcula estadísticas
 para muestras ya generadas de distribuciones continuas o discretas. Acepta
 subconjuntos del catálogo, conserva el orden de entrada y deja las muestras
 intactas. Jaime Landázuri, líder del grupo, confirmó la firma de `comparar()`,
@@ -49,10 +51,8 @@ respetan su orden interno. El orden definitivo de T5 queda pendiente.
 ```python
 import numpy as np
 
-import acotadas
-import esperas
-import otras
-from salida import comparar
+from simulacion import acotadas, esperas, otras
+from simulacion.tabla import comparar
 
 envolventes = {
     "Beta(2, 3)": acotadas.M_BETA,
@@ -71,13 +71,13 @@ for modulo in (acotadas, esperas, otras):
 tabla = comparar(resultados)
 ```
 
-`M_BETA` y `M_TRIANGULAR` valen `2.0` en `acotadas.py`, así que las dos tasas
+`M_BETA` y `M_TRIANGULAR` valen `2.0` en `simulacion/acotadas.py`, así que las dos tasas
 teóricas son `0.5`. Para las siete estrategias directas se conserva
 `intentos=None` y se omite `M`.
 
-Queda pendiente que T5 genere las muestras en `main.py` y comparta los mismos
-arreglos entre la tabla y las gráficas. La evidencia de T4 se enlazará en el
-Issue #4 antes del cierre.
+La ejecución integrada ya está en `simulacion/ejecucion.py`: genera las muestras una
+sola vez y comparte los mismos arreglos entre la tabla y las gráficas. `main.py` solo
+llama a `ejecutar()`. La evidencia de T4 quedó enlazada en el Issue #4.
 
 ## Pruebas
 

@@ -18,7 +18,16 @@ _COLUMNAS = [
 ]
 
 
-def _tasas_de_aceptacion(nombre, cantidad, intentos, envolvente):
+def _tasas_de_aceptacion(
+    nombre: str,
+    cantidad: int,
+    intentos: int | None,
+    envolvente: float | None,
+) -> tuple[float | str, float | str]:
+    """Devuelve la tasa teórica ``1/M`` y la experimental ``n/intentos``.
+
+    El muestreo directo no tiene envolvente y se informa como «no aplica».
+    """
     if intentos is None:
         if envolvente is not None:
             raise ValueError(f"{nombre}: M debe estar ausente o ser None si intentos es None.")

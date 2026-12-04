@@ -1,5 +1,7 @@
 # Distribuciones acotadas de APE 010
 
+> Código: [`simulacion/acotadas.py`](../simulacion/acotadas.py).
+
 `acotadas.DISTRIBUCIONES` expone Uniforme, Beta y Triangular como pares
 `(modelo_scipy, muestrear)`. Cada estrategia conserva
 `muestrear(rng, n) -> (muestras, intentos)` y utiliza exclusivamente el RNG

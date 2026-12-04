@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import stats
 
-from graficas import graficar
+from simulacion.graficos import graficar
 
 
 class TestGraficar(unittest.TestCase):

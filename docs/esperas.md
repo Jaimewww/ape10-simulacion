@@ -1,5 +1,7 @@
 # Tiempos de espera: Exponencial, Erlang y Gamma
 
+> Código: [`simulacion/esperas.py`](../simulacion/esperas.py).
+
 Este módulo define tres estrategias de muestreo de tiempos de espera no
 negativos con la **misma escala 2**, de modo que la única diferencia entre
 ellas sea la **forma**: 1 (entera), 3 (entera) y 2.5 (no entera).

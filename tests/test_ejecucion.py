@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 import pandas as pd
 
-from main import ejecutar
+from simulacion.ejecucion import ejecutar
 
 
 class TestEjecucion(unittest.TestCase):
