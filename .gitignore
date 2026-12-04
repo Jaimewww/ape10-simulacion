@@ -1,0 +1,8 @@
+# Salidas generadas por `python main.py`
+resultados.csv
+graficos/
+
+# Entorno virtual y cachés de Python
+.venv/
+__pycache__/
+*.py[cod]
