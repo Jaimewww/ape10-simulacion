@@ -3,10 +3,9 @@
 APE 010 · Simulación (Unidad 2): análisis y generación computacional de distribuciones de probabilidad.
 
 Ya están disponibles los módulos de muestreo de las nueve distribuciones. La ejecución
-integrada todavía está pendiente: generará 10 000 muestras por distribución con semilla
-fija, comparará las medidas experimentales (media, varianza y desviación estándar) con
-las teóricas y producirá los nueve gráficos. Para aceptación-rechazo, comparará también
-la tasa experimental con la teórica.
+integrada genera 10 000 muestras por distribución con semilla fija, compara las medidas
+experimentales (media, varianza y desviación estándar) con las teóricas y produce nueve
+gráficos. Para aceptación-rechazo, compara también la tasa experimental con la teórica.
 
 ## Distribuciones
 
@@ -41,19 +40,22 @@ La tabla comparativa usará `ddof=0` para la varianza y la desviación experimen
 | `acotadas.py`, `acotadas.md` | Uniforme, Beta y Triangular |
 | `esperas.py`, `esperas.md` | Exponencial, Erlang y Gamma |
 | `otras.py`, `otras.md` | Poisson, Johnson SU y Normal |
-| `test_*.py` | Pruebas de los módulos disponibles |
+| `salida.py` | Tabla comparativa y exportación CSV |
+| `graficas.py` | Histogramas, masas y comparación de medias |
+| `main.py` | Ejecución completa de las nueve distribuciones |
+| `test_*.py` | Pruebas de los módulos y de la ejecución integrada |
 
-**Pendiente:** `salida.py` y `salida.md` (tabla CSV con Pandas, PR #7), y
-`graficas.py` y `main.py` (gráficos y ejecución completa, issue #5).
+La ejecución integrada está disponible con `main.py`.
 
-## Cómo ejecutar las pruebas hoy
+## Cómo ejecutar las pruebas y la simulación
 
 ```bash
-python -m pip install numpy scipy
+python -m pip install numpy scipy pandas matplotlib
 python -m unittest discover -v
+python main.py
 ```
 
-El comando `python main.py` aún no está disponible.
+`main.py` genera `resultados.csv` y nueve imágenes PNG dentro de `graficos/`.
 
 ## Trabajo en equipo
 
