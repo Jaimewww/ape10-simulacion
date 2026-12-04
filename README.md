@@ -27,6 +27,7 @@ simulacion/
   esperas.py                Exponencial, Erlang y Gamma
   otras.py                  Poisson, Johnson SU y Normal
   tabla.py                  comparar(): tabla comparativa y CSV
+  consola.py                formatear_tabla(): salida ordenada en la terminal
   graficos.py               graficar(): histograma o masa, densidad y medias
   ejecucion.py              ejecutar(): muestras, tabla y gráficos
 tests/                      una prueba por módulo y la ejecución integrada
