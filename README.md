@@ -2,10 +2,11 @@
 
 APE 010 · Simulación (Unidad 2): análisis y generación computacional de distribuciones de probabilidad.
 
-El programa genera 10 000 muestras de nueve distribuciones con semilla fija, compara las
-medidas experimentales (media, varianza y desviación estándar) con las teóricas, y grafica
-cada una con su densidad o masa teórica y las dos medias. Cuando una distribución se
-muestrea por aceptación-rechazo, también registra su tasa de aceptación frente a la teórica.
+Ya están disponibles los módulos de muestreo de las nueve distribuciones. La ejecución
+integrada todavía está pendiente: generará 10 000 muestras por distribución con semilla
+fija, comparará las medidas experimentales (media, varianza y desviación estándar) con
+las teóricas y producirá los nueve gráficos. Para aceptación-rechazo, comparará también
+la tasa experimental con la teórica.
 
 ## Distribuciones
 
@@ -29,26 +30,30 @@ Cada módulo expone `DISTRIBUCIONES`, un diccionario `nombre -> (modelo, muestre
 - `muestrear(rng, n) -> (muestras, intentos)`: usa el generador `rng` recibido. `intentos`
   es el número de propuestas si el método es aceptación-rechazo, y `None` si el muestreo es directo.
 
-La semilla es `12345`. La varianza y la desviación experimentales usan `ddof=0`.
+La integración usará la semilla `12345`. Para Beta y Triangular, `acotadas.py`
+expone `M_BETA` y `M_TRIANGULAR` para calcular la tasa teórica `1 / M`.
+La tabla comparativa usará `ddof=0` para la varianza y la desviación experimentales.
 
 ## Estructura
 
 | Archivo | Contenido |
 | --- | --- |
-| `acotadas.py` | Uniforme, Beta y Triangular |
+| `acotadas.py`, `acotadas.md` | Uniforme, Beta y Triangular |
 | `esperas.py`, `esperas.md` | Exponencial, Erlang y Gamma |
 | `otras.py`, `otras.md` | Poisson, Johnson SU y Normal |
-| `salida.py`, `salida.md` | `comparar()`: tabla comparativa en CSV con Pandas |
-| `graficas.py`, `main.py` | `graficar()` y ejecución completa |
-| `test_*.py` | Pruebas de cada módulo |
+| `test_*.py` | Pruebas de los módulos disponibles |
 
-## Uso
+**Pendiente:** `salida.py` y `salida.md` (tabla CSV con Pandas, PR #7), y
+`graficas.py` y `main.py` (gráficos y ejecución completa, issue #5).
+
+## Cómo ejecutar las pruebas hoy
 
 ```bash
-python -m pip install numpy scipy pandas matplotlib
-python main.py                    # genera el CSV y los nueve gráficos
-python -m unittest discover -v    # ejecuta las pruebas
+python -m pip install numpy scipy
+python -m unittest discover -v
 ```
+
+El comando `python main.py` aún no está disponible.
 
 ## Trabajo en equipo
 
