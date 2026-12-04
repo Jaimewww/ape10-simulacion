@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+import acotadas
+import otras
 from esperas import DISTRIBUCIONES
 from salida import comparar
 
@@ -153,3 +155,86 @@ class TestComparar(unittest.TestCase):
         tabla = comparar({})
         self.assertTrue(tabla.empty)
         self.assertEqual(list(tabla.columns), COLUMNAS)
+
+
+_ENVOLVENTES = {
+    "Beta(2, 3)": acotadas.M_BETA,
+    "Triangular(0, 0.5, 1)": acotadas.M_TRIANGULAR,
+}
+
+
+def _simular_catalogos():
+    """Simula acotadas, esperas y otras en el orden de cada catálogo."""
+    rng = np.random.default_rng(12345)
+    resultados = {}
+    for catalogo in (acotadas.DISTRIBUCIONES, DISTRIBUCIONES, otras.DISTRIBUCIONES):
+        for nombre, (modelo, muestrear) in catalogo.items():
+            if nombre in resultados:
+                raise ValueError(f"Nombre de distribución repetido: {nombre}")
+            muestras, intentos = muestrear(rng, 10_000)
+            registro = dict(modelo=modelo, muestras=muestras, intentos=intentos)
+            if nombre in _ENVOLVENTES:
+                registro["M"] = _ENVOLVENTES[nombre]
+            resultados[nombre] = registro
+    return resultados
+
+
+class TestIntegracionCompleta(unittest.TestCase):
+    def test_compara_y_exporta_las_nueve_distribuciones(self):
+        resultados = _simular_catalogos()
+        self.assertEqual(len(resultados), 9)
+        self.assertTrue(_ENVOLVENTES.keys() <= resultados.keys())
+        originales = {
+            nombre: registro["muestras"].copy()
+            for nombre, registro in resultados.items()
+        }
+
+        with TemporaryDirectory() as directorio:
+            ruta = Path(directorio) / "comparacion.csv"
+            tabla = comparar(resultados, ruta_csv=ruta)
+            csv = pd.read_csv(ruta, encoding="utf-8")
+
+        self.assertEqual(tabla.shape, (9, 9))
+        self.assertEqual(csv.shape, (9, 9))
+        self.assertEqual(list(tabla.columns), COLUMNAS)
+        self.assertEqual(list(csv.columns), COLUMNAS)
+        self.assertEqual(tabla["Distribución"].tolist(), list(resultados))
+        medidas = COLUMNAS[1:7]
+        self.assertTrue(np.isfinite(tabla[medidas].to_numpy()).all())
+        pd.testing.assert_frame_equal(
+            csv[COLUMNAS[:7]], tabla[COLUMNAS[:7]], check_exact=False,
+            rtol=1e-15, atol=1e-15,
+        )
+
+        for indice, (nombre, registro) in enumerate(resultados.items()):
+            with self.subTest(distribucion=nombre):
+                modelo = registro["modelo"]
+                muestras = registro["muestras"]
+                intentos = registro["intentos"]
+                self.assertEqual(muestras.shape, (10_000,))
+                np.testing.assert_array_equal(muestras, originales[nombre])
+                fila = tabla.iloc[indice]
+                esperadas = [
+                    modelo.mean(), np.mean(muestras),
+                    modelo.var(), np.var(muestras, ddof=0),
+                    modelo.std(), np.std(muestras, ddof=0),
+                ]
+                self.assertEqual(fila[medidas].tolist(), esperadas)
+
+                tasas_csv = csv.loc[indice, TASAS]
+                if nombre in _ENVOLVENTES:
+                    self.assertEqual(1 / registro["M"], 0.5)
+                    tasa_experimental = len(muestras) / intentos
+                    # Dos puntos porcentuales cubren unos 5,7 errores estándar.
+                    self.assertAlmostEqual(tasa_experimental, 0.5, delta=0.02)
+                    self.assertEqual(fila[TASAS].tolist(), [0.5, tasa_experimental])
+                    np.testing.assert_allclose(
+                        tasas_csv.astype(float), fila[TASAS].astype(float),
+                        rtol=1e-15, atol=1e-15,
+                    )
+                else:
+                    self.assertIsNone(intentos)
+                    self.assertEqual(fila[TASAS].tolist(), ["no aplica", "no aplica"])
+                    self.assertEqual(tasas_csv.tolist(), ["no aplica", "no aplica"])
+
+        pd.testing.assert_frame_equal(tabla, comparar(_simular_catalogos()), check_exact=True)
