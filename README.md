@@ -11,7 +11,7 @@ distribuciones por aceptación-rechazo registran además su tasa de aceptación.
 
 ```bash
 python -m pip install -r requirements.txt
-python main.py                      # genera resultados.csv y graficos/*.png
+python main.py                      # muestra las tablas y genera resultados.csv y graficos/*.png
 python -m unittest discover -v      # ejecuta las pruebas
 ```
 
@@ -34,9 +34,18 @@ tests/                      una prueba por módulo y la ejecución integrada
 docs/                       explicación de cada módulo y de la tabla
 ```
 
-`ejecutar()` calcula las muestras una sola vez y las reutiliza en la tabla y en los
+`python main.py` calcula las muestras una sola vez y las reutiliza en las tablas y en los
 gráficos, así que ambas salidas describen exactamente los mismos datos. Los archivos
 `resultados.csv` y `graficos/` son salidas generadas y no se versionan.
+
+### Puntos lanzados
+
+La terminal muestra, para cada distribución, cuántos puntos se lanzaron para
+obtener las 10 000 muestras finales. Beta y Triangular cuentan todas las
+propuestas, incluidas las rechazadas. Erlang cuenta tres sorteos exponenciales
+por muestra; los demás métodos directos cuentan un sorteo por muestra. No se
+cuentan los sorteos internos de NumPy ni el valor auxiliar que decide si una
+propuesta se acepta. Un guion (—) indica que no aplica el rechazo.
 
 ## Distribuciones
 
